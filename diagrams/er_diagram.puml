@@ -1,0 +1,90 @@
+@startuml E-R Diagram - Patient History Data Model
+
+!define PRIMARY_KEY_COLOR #FFE082
+!define FOREIGN_KEY_COLOR #C5E1A5
+!define DATA_COLOR #E1F5FF
+
+entity "SCAN" as Scan DATA_COLOR {
+    * **id** : string <<PK>> PRIMARY_KEY_COLOR
+    --
+    timestamp : datetime
+    date : datetime
+    status : string "PNEUMONIA, NORMAL, IMPROVING"
+    confidence : float "0-100"
+    severity : string "MILD, MODERATE, SEVERE, CRITICAL"
+    type : string "BACTERIAL, VIRAL, UNKNOWN"
+    aiNotes : string
+    doctorNotes : string
+    updatedAt : datetime
+}
+
+entity "SCAN_IMAGE" as ScanImage DATA_COLOR {
+    scan_id : string <<FK>> FOREIGN_KEY_COLOR
+    --
+    image_type : string "original, heatmap"
+    file_path : string "scans/{scan_id}/{type}.png"
+    base64_data : string "Fallback if file missing"
+}
+
+entity "SCAN_RESULT" as ScanResult DATA_COLOR {
+    scan_id : string <<FK>> FOREIGN_KEY_COLOR
+    --
+    fullResult : json "Complete analysis JSON"
+    result_file_path : string "scans/{scan_id}/result.json"
+}
+
+entity "SCAN_METADATA" as ScanMetadata DATA_COLOR {
+    scan_id : string <<FK>> FOREIGN_KEY_COLOR
+    --
+    metadata : json "Lightweight metadata JSON"
+    metadata_file_path : string "scans/{scan_id}/metadata.json"
+}
+
+entity "ANALYSIS_RESULT" as AnalysisResult DATA_COLOR {
+    scan_id : string <<FK>> FOREIGN_KEY_COLOR
+    --
+    diagnosis : string "PNEUMONIA DETECTED, NORMAL"
+    ensembleConfidence : float
+    pneumoniaType : string
+    severity : string
+    affectedAreas : json
+    complications : json
+    infectionPrediction : json
+    visualizations : json
+    lung3D : json
+    medicalExplanation : json
+    lobeAnalysis : json
+    medicalGuidelines : json
+    recommendations : json
+    whatIfScenarios : json
+}
+
+' Relationships
+Scan ||--o{ ScanImage : "has"
+Scan ||--|| ScanResult : "contains"
+Scan ||--|| ScanMetadata : "has"
+Scan ||--|| AnalysisResult : "generates"
+
+note right of Scan
+    Primary entity storing
+    scan metadata and references
+end note
+
+note right of ScanImage
+    Images stored in:
+    scans/{scan_id}/original.png
+    scans/{scan_id}/heatmap.png
+end note
+
+note right of ScanResult
+    Full analysis result stored in:
+    scans/{scan_id}/result.json
+end note
+
+note right of AnalysisResult
+    Embedded in ScanResult JSON
+    or can be separate entity
+end note
+
+@enduml
+

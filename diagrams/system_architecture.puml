@@ -1,0 +1,95 @@
+@startuml System Architecture Diagram
+
+!define FRONTEND_COLOR #FFF4E1
+!define API_COLOR #E1F5FF
+!define BUSINESS_COLOR #E8F5E9
+!define DATA_COLOR #F3E5F5
+!define EXTERNAL_COLOR #FFE0B2
+
+package "Frontend Layer" FRONTEND_COLOR {
+    [React App] as ReactApp
+    [DiagnosticLab] as DiagnosticLab
+    [PatientHistory] as PatientHistory
+    [HistoryDetail] as HistoryDetail
+    [Components] as Components
+}
+
+package "API Layer" API_COLOR {
+    [Flask Server] as FlaskServer
+    [Routes Module] as Routes
+    [CORS Middleware] as CORS
+}
+
+package "Business Logic Layer" BUSINESS_COLOR {
+    [AdvancedPneumoniaDetector] as Detector
+    [5-Model Ensemble] as Ensemble
+    [Lung3DReconstructor] as 3DReconstructor
+    [MedicalExplanationGenerator] as MedicalExplainer
+    [MedicalGuidelinesMatcher] as GuidelinesMatcher
+}
+
+package "Data Layer" DATA_COLOR {
+    [HistoryStorage] as HistoryStorage
+    [JSON File Storage] as JSONStorage
+    [File System] as FileSystem
+}
+
+cloud "External Services" EXTERNAL_COLOR {
+    [HuggingFace Models] as HuggingFace
+    [PubMed API] as PubMed
+    [CDC/WHO Guidelines] as Guidelines
+}
+
+' Frontend connections
+ReactApp --> DiagnosticLab
+ReactApp --> PatientHistory
+ReactApp --> HistoryDetail
+DiagnosticLab --> Components
+PatientHistory --> Components
+HistoryDetail --> Components
+
+' API connections
+Components -->|HTTP REST| FlaskServer
+FlaskServer --> Routes
+FlaskServer --> CORS
+
+' Business logic connections
+Routes --> Detector
+Detector --> Ensemble
+Detector --> 3DReconstructor
+Detector --> MedicalExplainer
+Detector --> GuidelinesMatcher
+
+' Data connections
+Routes --> HistoryStorage
+HistoryStorage --> JSONStorage
+HistoryStorage --> FileSystem
+
+' External service connections
+Ensemble -->|Model Loading| HuggingFace
+GuidelinesMatcher -->|Search| PubMed
+GuidelinesMatcher -->|Fetch| Guidelines
+
+note right of Detector
+    Core AI engine using
+    5-model ensemble approach
+    for high accuracy
+end note
+
+note right of HistoryStorage
+    File-based storage:
+    - patient_history.json
+    - scans/{id}/ folder structure
+end note
+
+note right of Ensemble
+    Models:
+    1. Primary (ViT)
+    2. Secondary (ViT)
+    3. Custom Classifier
+    4. Tertiary (ViT)
+    5. Quaternary (ViT)
+end note
+
+@enduml
+

@@ -1,0 +1,207 @@
+@startuml Class Diagram - Pneumonia Detection System
+
+!define BACKEND_COLOR #E1F5FF
+!define FRONTEND_COLOR #FFF4E1
+!define DATA_COLOR #E8F5E9
+
+package "Backend Layer" BACKEND_COLOR {
+    
+    class Flask {
+        +Flask app
+        +CORS middleware
+        +register_routes()
+    }
+    
+    class AdvancedPneumoniaDetector {
+        -device: torch.device
+        -models: Dict[str, Model]
+        -processors: Dict[str, Processor]
+        -infection_models: Dict
+        -lung_3d: Lung3DReconstructor
+        -medical_explainer: MedicalExplanationGenerator
+        -guidelines_matcher: MedicalGuidelinesMatcher
+        +load_models()
+        +analyze_xray(image_path: str): Dict
+        +ensemble_prediction(image: Image): Dict
+        +preprocess_image(image, target_size): Image
+        +get_enhanced_heatmap(model, processor, image): np.ndarray
+        +get_attention_map(model, processor, image): np.ndarray
+        +create_lung_mask(image): np.ndarray
+        +predict_complications(ensemble_conf, regions, pneumonia_type): Dict
+        +generate_infection_prediction(total_affected): Dict
+        +generate_what_if_scenarios(attention, total_affected, image): List
+        +generate_all_visualizations(image, attention, regions, results): Dict
+        +generate_recommendations(ensemble_conf, total_affected): List
+    }
+    
+    class Lung3DReconstructor {
+        +estimate_depth_from_intensity(image, attention_map): Tuple
+        +create_3d_point_cloud(image, attention_map, depth_map, mask): np.ndarray
+        +calculate_volume_marching_cubes(depth_map, consolidation_mask): Dict
+        +visualize_3d_lung(points, colors, mesh_data): str
+        +reconstruct_3d_lung_volume(image, attention_map): Dict
+        +create_parametric_lung_model(): Dict
+    }
+    
+    class MedicalExplanationGenerator {
+        +map_anatomical_lobes(attention_map, target_size): Dict
+        +analyze_texture_pattern(attention_map, image): str
+        +detect_air_bronchogram(attention_map, image): bool
+        +detect_pleural_effusion(image): bool
+        +generate_medical_explanation(attention_map, image, lobe_results, ...): Tuple
+    }
+    
+    class MedicalGuidelinesMatcher {
+        +search_pubmed(query, max_results): List
+        +get_cdc_guidelines(): List
+        +get_who_guidelines(): List
+        +extract_treatment_recommendations(text): List
+        +match_findings_to_guidelines(diagnosis, severity, type, ...): List
+        +generate_evidence_based_treatment(ai_results, guidelines): Dict
+    }
+    
+    class HistoryStorage {
+        -storage_dir: str
+        -history_file: str
+        -images_dir: str
+        -scans_dir: str
+        +save_scan(scan_data: Dict): Dict
+        +get_all_scans(): List[Dict]
+        +get_scan_by_id(scan_id: str): Optional[Dict]
+        +update_scan(scan_id: str, updates: Dict): Optional[Dict]
+        +delete_scan(scan_id: str): bool
+        +get_image_path(scan_id: str, image_type: str): Optional[str]
+        -_load_history(): List[Dict]
+        -_save_history(history: List[Dict])
+        -_save_image(image_base64: str, scan_id: str, image_type: str): str
+        -_make_json_serializable(obj: Any): Any
+    }
+    
+    class Routes {
+        +register_routes(app: Flask, detector: AdvancedPneumoniaDetector)
+        +analyze_image(): Response
+        +reconstruct_3d(): Response
+        +get_medical_explanation(): Response
+        +get_medical_guidelines(): Response
+        +get_visualizations(): Response
+        +health_check(): Response
+        +get_history(): Response
+        +save_history(): Response
+        +get_scan_detail(scan_id: str): Response
+        +update_scan(scan_id: str): Response
+        +delete_scan(scan_id: str): Response
+        +get_scan_image(scan_id: str, image_type: str): Response
+    }
+}
+
+package "Frontend Layer" FRONTEND_COLOR {
+    
+    class App {
+        +Router
+        +Routes
+        +Navbar
+    }
+    
+    class DiagnosticLab {
+        -fileObject: File
+        -fileURL: string
+        -isLoading: boolean
+        -result: Dict
+        +handleFileUpload(file: File)
+        +handleAnalyze()
+        +saveToLocalStorage(result, fileURL)
+    }
+    
+    class PatientHistory {
+        -patientHistoryData: Array
+        -selectedScans: Array
+        -showCompareModal: boolean
+        +loadHistory()
+        +handleSelectScan(scanId: string)
+        +handleCompare()
+    }
+    
+    class HistoryDetail {
+        -scan: Dict
+        -isLoading: boolean
+        +loadScanDetail(scanId: string)
+    }
+    
+    class UploadCard {
+        -onFileSelect: Function
+        -fileURL: string
+        +handleFileChange(event)
+        +handleDrop(event)
+    }
+    
+    class DiagnosisCard {
+        -diagnosis: string
+        -confidence: number
+        -severity: string
+        -pneumoniaType: string
+    }
+    
+    class HeatmapViewer {
+        -heatmapImage: string
+        -originalImage: string
+        -onEnlarge: Function
+    }
+    
+    class MedicalExplanation {
+        -medicalExplanation: Dict
+        -lobeAnalysis: Dict
+    }
+    
+    class MedicalGuidelines {
+        -guidelines: Array
+        -treatmentProtocol: Dict
+    }
+    
+    class Lung3DViewer {
+        -lung3DData: Dict
+        -onView3D: Function
+    }
+    
+    class TrendChart {
+        -data: Array
+        -hoveredIndex: number
+        +renderChart()
+    }
+    
+    class HistoryRow {
+        -scan: Dict
+        -isSelected: boolean
+        -onSelect: Function
+        -onViewDetail: Function
+    }
+    
+    class CompareModal {
+        -scans: Array
+        -onClose: Function
+        +renderComparison()
+    }
+}
+
+' Relationships
+Flask --> Routes : uses
+Routes --> AdvancedPneumoniaDetector : uses
+Routes --> HistoryStorage : uses
+AdvancedPneumoniaDetector --> Lung3DReconstructor : contains
+AdvancedPneumoniaDetector --> MedicalExplanationGenerator : contains
+AdvancedPneumoniaDetector --> MedicalGuidelinesMatcher : contains
+
+App --> DiagnosticLab
+App --> PatientHistory
+App --> HistoryDetail
+DiagnosticLab --> UploadCard
+DiagnosticLab --> DiagnosisCard
+DiagnosticLab --> HeatmapViewer
+DiagnosticLab --> MedicalExplanation
+DiagnosticLab --> MedicalGuidelines
+DiagnosticLab --> Lung3DViewer
+PatientHistory --> TrendChart
+PatientHistory --> HistoryRow
+PatientHistory --> CompareModal
+
+@enduml
+

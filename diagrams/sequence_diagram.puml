@@ -1,0 +1,84 @@
+@startuml Sequence Diagram - X-Ray Analysis Flow
+
+actor User
+participant "React Frontend" as Frontend
+participant "Flask API" as API
+participant "AdvancedPneumoniaDetector" as Detector
+participant "ML Models\n(5-model ensemble)" as Models
+participant "Lung3DReconstructor" as 3DReconstructor
+participant "MedicalExplanationGenerator" as MedicalExplainer
+participant "MedicalGuidelinesMatcher" as GuidelinesMatcher
+participant "HistoryStorage" as HistoryStorage
+
+User -> Frontend: Upload X-ray image
+Frontend -> Frontend: Convert to base64
+Frontend -> API: POST /api/analyze {image: base64}
+
+API -> API: Decode base64 image
+API -> API: Save to temp file
+API -> Detector: analyze_xray(temp_path)
+
+Detector -> Detector: Preprocess image
+Detector -> Models: ensemble_prediction(image)
+
+loop For each model (5 models)
+    Models -> Models: Process image
+    Models -> Models: Get prediction probabilities
+end
+
+Models -> Detector: Return ensemble predictions
+Detector -> Detector: Calculate weighted ensemble confidence
+Detector -> Detector: Determine pneumonia type (Bacterial/Viral)
+Detector -> Detector: Generate attention maps
+Detector -> Detector: Identify affected regions
+Detector -> Detector: Predict complications
+Detector -> Detector: Generate infection prediction
+
+Detector -> 3DReconstructor: reconstruct_3d_lung_volume(image, attention_map)
+activate 3DReconstructor
+3DReconstructor -> 3DReconstructor: Estimate depth from intensity\n(Beer-Lambert Law)
+3DReconstructor -> 3DReconstructor: Create 3D point cloud
+3DReconstructor -> 3DReconstructor: Calculate volume (marching cubes)
+3DReconstructor -> 3DReconstructor: Generate 3D visualization
+3DReconstructor -> Detector: Return 3D reconstruction data
+deactivate 3DReconstructor
+
+Detector -> MedicalExplainer: Generate medical explanation
+activate MedicalExplainer
+MedicalExplainer -> MedicalExplainer: Map anatomical lobes
+MedicalExplainer -> MedicalExplainer: Analyze texture patterns
+MedicalExplainer -> MedicalExplainer: Detect air bronchograms
+MedicalExplainer -> MedicalExplainer: Detect pleural effusion
+MedicalExplainer -> Detector: Return medical explanation
+deactivate MedicalExplainer
+
+Detector -> GuidelinesMatcher: Match findings to guidelines
+activate GuidelinesMatcher
+GuidelinesMatcher -> GuidelinesMatcher: Search PubMed
+GuidelinesMatcher -> GuidelinesMatcher: Get CDC/WHO guidelines
+GuidelinesMatcher -> GuidelinesMatcher: Generate treatment protocol
+GuidelinesMatcher -> Detector: Return guidelines & treatment
+deactivate GuidelinesMatcher
+
+Detector -> Detector: Generate visualizations (heatmaps, overlays)
+Detector -> Detector: Generate what-if scenarios
+Detector -> Detector: Generate recommendations
+Detector -> API: Return complete analysis result
+
+API -> HistoryStorage: save_scan(scan_data)
+activate HistoryStorage
+HistoryStorage -> HistoryStorage: Save images to disk
+HistoryStorage -> HistoryStorage: Save metadata to JSON
+HistoryStorage -> HistoryStorage: Update patient_history.json
+HistoryStorage -> API: Return saved scan with ID
+deactivate HistoryStorage
+
+API -> API: Clean up temp file
+API -> Frontend: Return JSON response {success, diagnosis, confidence, ...}
+
+Frontend -> Frontend: Update UI with results
+Frontend -> Frontend: Save to localStorage
+Frontend -> User: Display analysis results
+
+@enduml
+
